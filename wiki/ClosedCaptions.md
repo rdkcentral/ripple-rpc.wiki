@@ -32,7 +32,7 @@ You can see this API in the [closedcaptions.json](https://github.com/rdkcentral/
 
     - [Additional Events](#additional-events)
  - [Provider Interfaces](#provider-interfaces)
-    - [SettingsProvider](#function toLowerCase() { [native code] })
+    - [SettingsProvider](#settingsprovider)
  - [Schemas](#schemas)
     - [ClosedCaptionsSettingsProviderRequest](#closedcaptionssettingsproviderrequest)
 

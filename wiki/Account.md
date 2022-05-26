@@ -22,7 +22,7 @@ You can see this API in the [account.json](https://github.com/rdkcentral/firebol
 
     - [Additional Events](#additional-events)
  - [Provider Interfaces](#provider-interfaces)
-    - [SessionProvider](#function toLowerCase() { [native code] })
+    - [SessionProvider](#sessionprovider)
  - [Schemas](#schemas)
     - [Token](#token)
     - [Expiry](#expiry)

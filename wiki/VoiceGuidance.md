@@ -23,7 +23,7 @@ You can see this API in the [voiceguidance.json](https://github.com/rdkcentral/f
 
     - [Additional Events](#additional-events)
  - [Provider Interfaces](#provider-interfaces)
-    - [SettingsProvider](#function toLowerCase() { [native code] })
+    - [SettingsProvider](#settingsprovider)
  - [Schemas](#schemas)
 
 <span></span>

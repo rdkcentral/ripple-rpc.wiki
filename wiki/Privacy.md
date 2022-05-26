@@ -24,7 +24,7 @@ You can see this API in the [privacy.json](https://github.com/rdkcentral/firebol
 
     - [Additional Events](#additional-events)
  - [Provider Interfaces](#provider-interfaces)
-    - [ContentPolicyProvider](#function toLowerCase() { [native code] })
+    - [ContentPolicyProvider](#contentpolicyprovider)
  - [Schemas](#schemas)
 
 <span></span>

@@ -25,7 +25,7 @@ You can see this API in the [device.json](https://github.com/rdkcentral/firebolt
 
     - [Additional Events](#additional-events)
  - [Provider Interfaces](#provider-interfaces)
-    - [DeviceSettingsProvider](#function toLowerCase() { [native code] })
+    - [DeviceSettingsProvider](#devicesettingsprovider)
  - [Schemas](#schemas)
 
 <span></span>
