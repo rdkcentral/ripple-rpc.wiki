@@ -4,7 +4,7 @@ title: LifecycleManagement
 
 # LifecycleManagement Module
 ---
-Version LifecycleManagement 0.1.0-next.3
+Version LifecycleManagement 1.0.0
 
 ## Table of Contents
    - [Table of Contents](#table-of-contents)
@@ -26,6 +26,7 @@ Version LifecycleManagement 0.1.0-next.3
      - [LaunchProvider](#launchprovider)
      - [StateProvider](#stateprovider)
    - [Types](#types)
+     - [AppSessionRequest](#appsessionrequest)
      - [AppSession](#appsession)
      - [LifecycleLaunchResponse](#lifecyclelaunchresponse)
      - [LifecycleLaunchRequest](#lifecyclelaunchrequest)
@@ -610,22 +611,19 @@ Response:
 Used by a Lifecycle provider to tell Firebolt that an app session has been started or updated. Firebolt can use this information to have context about the app when it makes API requests
 
 ```typescript
-function session(session: AppSession): Promise<object>
+function session(session: AppSessionRequest): Promise<AppSession>
 ```
 
 Parameters:
 
 | Param                  | Type                 | Required                 | Description                 |
 | ---------------------- | -------------------- | ------------------------ | ----------------------- |
-| `session` | [`AppSession`](#appsession) | true |   |
+| `session` | [`AppSessionRequest`](#appsessionrequest) | true |   |
 
 
 Promise resolution:
 
-| Property | Type | Description |
-|----------|------|-------------|
-| `sessionId` | string |  | 
-
+[AppSession](#appsession-1)
 
 Capabilities:
 
@@ -673,7 +671,9 @@ Value of `result`:
 
 ```javascript
 {
-	"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94"
+	"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
+	"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
+	"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c"
 }
 ```
 <details>
@@ -717,7 +717,82 @@ Response:
 	"jsonrpc": "2.0",
 	"id": 1,
 	"result": {
-		"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94"
+		"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
+		"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
+		"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c"
+	}
+}
+```
+</details>
+
+Starts an inactive app session
+
+JavaScript:
+
+```javascript
+import { LifecycleManagement } from '@firebolt-js/ripple-rpc'
+
+LifecycleManagement.session({
+                              "app": {
+                                "id": "SomeApp",
+                                "url": "https://some-app.firebolt.rdkcentral.com"
+                              },
+                              "runtime": {
+                                "id": "WebBrowser-1"
+                              },
+                              "launch": {
+                                "inactive": true
+                              }
+                            })
+    .then(result => {
+        console.log(result)
+    })
+```
+
+Value of `result`:
+
+```javascript
+{
+	"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
+	"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
+	"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c"
+}
+```
+<details>
+<summary>JSON-RPC:</summary>
+Request:
+
+```json
+{
+	"jsonrpc": "2.0",
+	"id": 1,
+	"method": "LifecycleManagement.session",
+	"params": {
+		"session": {
+			"app": {
+				"id": "SomeApp",
+				"url": "https://some-app.firebolt.rdkcentral.com"
+			},
+			"runtime": {
+				"id": "WebBrowser-1"
+			},
+			"launch": {
+				"inactive": true
+			}
+		}
+	}
+}
+```
+
+Response:
+
+```json
+{
+	"jsonrpc": "2.0",
+	"id": 1,
+	"result": {
+		"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
+		"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae"
 	}
 }
 ```
@@ -1329,12 +1404,12 @@ Response:
 
 ## Types
 
-### AppSession
+### AppSessionRequest
 
 
 
 ```typescript
-type AppSession = {
+type AppSessionRequest = {
   app: {
     id: string                          // The identifier for the app
     url?: string                        // The url that the app will be launched with
@@ -1348,6 +1423,7 @@ type AppSession = {
   launch?: {
     intent?: NavigationIntent           // A Firebolt compliant representation of a user intention to navigate to a specific place in an app.
     secondScreen?: SecondScreenEvent    // An a message notification from a second screen device
+    inactive?: boolean                  // Flag on whether or not the session is meant to remain in the inactive state for this session. This will instruct Firebolt on whether to start an activeSession. Default is false.
   }
 }
 ```
@@ -1356,6 +1432,22 @@ See also:
 
 HomeIntent | LaunchIntent | EntityIntent | PlaybackIntent | SearchIntent | SectionIntent | TuneIntent
 [SecondScreenEvent](#secondscreenevent)
+
+---
+
+### AppSession
+
+
+
+```typescript
+type AppSession = {
+  sessionId: string         // An id representing the the app's gateway access to Firebolt for this loaded session. This sessionId can be used by the application to connect via websocket to Firebolt.
+  loadedSessionId: string   // The sessionId scoped to the app loaded in any state. Firebolt should clear this sessionId whenever the app moves to unloading state.
+  activeSessionId?: string  // The sessionId scoped to the current active session. Firebolt should clear this sessionId whenever the app moves to the inactive state. Firebolt should generate a new one anytime the app moves from inactive to active. This may be undefined for any inactive sessions.
+}
+```
+
+
 
 ---
 
