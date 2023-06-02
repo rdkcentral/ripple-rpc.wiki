@@ -4,7 +4,7 @@ title: LifecycleManagement
 
 # LifecycleManagement Module
 ---
-Version LifecycleManagement 1.0.0
+Version LifecycleManagement 1.0.0-next.2
 
 ## Table of Contents
    - [Table of Contents](#table-of-contents)
@@ -17,11 +17,16 @@ Version LifecycleManagement 1.0.0
      - [finishedResponse](#finishedresponse)
      - [launchError](#launcherror)
      - [launchResponse](#launchresponse)
+     - [listen](#listen)
+     - [once](#once)
      - [provide](#provide)
      - [readyError](#readyerror)
      - [readyResponse](#readyresponse)
      - [session](#session)
      - [setState](#setstate)
+   - [Events](#events)
+     - [sessionCanceled](#sessioncanceled)
+     - [sessionCreated](#sessioncreated)
    - [Provider Interfaces](#provider-interfaces)
      - [LaunchProvider](#launchprovider)
      - [StateProvider](#stateprovider)
@@ -53,6 +58,7 @@ import { LifecycleManagement } from '@firebolt-js/ripple-rpc'
  A module for managing application lifecycle.
 
 ## Methods
+
 
 ### closeError
 
@@ -464,6 +470,120 @@ Response:
 
 ---
 
+### listen
+
+To listen to a specific event pass the event name as the first parameter:
+
+```typescript
+listen(event: string, callback: (data: any) => void): Promise<number>
+```
+
+Parameters:
+
+| Param                  | Type                 | Required                 | Summary                 |
+| ---------------------- | -------------------- | ------------------------ | ----------------------- |
+| `event` | `string` | Yes | The event to listen for, see [Events](#events). |
+| *callback* | `function` | Yes | A function that will be invoked when the event occurs. |
+
+Promise resolution:
+
+| Type | Description |
+|------|-------------|
+| `number` | Listener ID to clear the callback method and stop receiving the event, e.g. `LifecycleManagement.clear(id)` |
+
+Callback parameters:
+
+| Param                  | Type                 | Required                 | Summary                 |
+| ---------------------- | -------------------- | ------------------------ | ----------------------- |
+| `data` | `any` | Yes | The event data, which depends on which event is firing, see [Events](#events). |
+
+To listen to all events from this module  pass only a callback, without specifying an event name:
+
+```typescript
+listen(callback: (event: string, data: any) => void): Promise<number>
+```
+
+Parameters:
+
+| Param                  | Type                 | Required                 | Summary                 |
+| ---------------------- | -------------------- | ------------------------ | ----------------------- |
+| *callback* | `function` | Yes | A function that will be invoked when the event occurs. The event data depends on which event is firing, see [Events](#events). |
+
+
+Callback parameters:
+
+| Param                  | Type                 | Required                 | Summary                 |
+| ---------------------- | -------------------- | ------------------------ | ----------------------- |
+| `event` | `string` | Yes | The event that has occured listen for, see [Events](#events). |
+| `data` | `any` | Yes | The event data, which depends on which event is firing, see [Events](#events). |
+
+
+Promise resolution:
+
+| Type | Description |
+|------|-------------|
+| `number` | Listener ID to clear the callback method and stop receiving the event, e.g. `LifecycleManagement.clear(id)` |
+
+See [Listening for events](../../docs/listening-for-events/) for more information and examples.
+
+### once
+
+To listen to a single instance of a specific event pass the event name as the first parameter:
+
+```typescript
+once(event: string, callback: (data: any) => void): Promise<number>
+```
+
+The `once` method will only pass the next instance of this event, and then dicard the listener you provided.
+
+Parameters:
+
+| Param                  | Type                 | Required                 | Summary                 |
+| ---------------------- | -------------------- | ------------------------ | ----------------------- |
+| `event` | `string` | Yes | The event to listen for, see [Events](#events). |
+| *callback* | `function` | Yes | A function that will be invoked when the event occurs. |
+
+Promise resolution:
+
+| Type | Description |
+|------|-------------|
+| `number` | Listener ID to clear the callback method and stop receiving the event, e.g. `LifecycleManagement.clear(id)` |
+
+Callback parameters:
+
+| Param                  | Type                 | Required                 | Summary                 |
+| ---------------------- | -------------------- | ------------------------ | ----------------------- |
+| `data` | `any` | Yes | The event data, which depends on which event is firing, see [Events](#events). |
+
+To listen to the next instance only of any events from this module pass only a callback, without specifying an event name:
+
+```typescript
+once(callback: (event: string, data: any) => void): Promise<number>
+```
+
+Parameters:
+
+| Param                  | Type                 | Required                 | Summary                 |
+| ---------------------- | -------------------- | ------------------------ | ----------------------- |
+| *callback* | `function` | Yes | A function that will be invoked when the event occurs. The event data depends on which event is firing, see [Events](#events). |
+
+
+Callback parameters:
+
+| Param                  | Type                 | Required                 | Summary                 |
+| ---------------------- | -------------------- | ------------------------ | ----------------------- |
+| `event` | `string` | Yes | The event that has occured listen for, see [Events](#events). |
+| `data` | `any` | Yes | The event data, which depends on which event is firing, see [Events](#events). |
+
+
+Promise resolution:
+
+| Type | Description |
+|------|-------------|
+| `number` | Listener ID to clear the callback method and stop receiving the event, e.g. `LifecycleManagement.clear(id)` |
+
+See [Listening for events](../../docs/listening-for-events/) for more information and examples.
+
 ### provide
 
 To provide a specific capability to the platform. See [Provider Interfaces](#provider-interfaces) for a list of interfaces available to provide in this module.
@@ -608,10 +728,10 @@ Response:
 
 ### session
 
-Used by a Lifecycle provider to tell Firebolt that an app session has been started or updated. Firebolt can use this information to have context about the app when it makes API requests
+Called before an app is launched in order to set up the lifecycle session. The session should be given an intent that will be passed to the application. This will behave differently depending on the current state of the application. If the application is already loaded but not active then a new active session is started. The intent is given to the application via the onNavigateTo event. If the app is not loaded, then it is considered a 'cold start'. A new loaded session will be created and the intent will be stored for the app to access via Parameters.initialization. Before a session is created for the application some checks may take place. For instance, if a user grant is required for the application then the user grant will be resolved before the session is created. In this case, this API will return immediately with a state='pending'. The created session will then be sent as an event in the LifecycleManagement.onSessionCreated event. If the pre-session checks fail, such as a user deferring a grant, then the LifecycleManagement.onSessionCanceled event will be emitted.
 
 ```typescript
-function session(session: AppSessionRequest): Promise<AppSession>
+function session(session: AppSessionRequest): Promise<AppSession | object>
 ```
 
 Parameters:
@@ -623,7 +743,9 @@ Parameters:
 
 Promise resolution:
 
-[AppSession](#appsession-1)
+```typescript
+AppSession | object
+```
 
 Capabilities:
 
@@ -671,9 +793,11 @@ Value of `result`:
 
 ```javascript
 {
+	"appId": "SomeAppId",
 	"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
 	"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
-	"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c"
+	"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c",
+	"state": "created"
 }
 ```
 <details>
@@ -717,9 +841,11 @@ Response:
 	"jsonrpc": "2.0",
 	"id": 1,
 	"result": {
+		"appId": "SomeAppId",
 		"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
 		"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
-		"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c"
+		"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c",
+		"state": "created"
 	}
 }
 ```
@@ -753,9 +879,11 @@ Value of `result`:
 
 ```javascript
 {
+	"appId": "SomeAppId",
 	"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
 	"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
-	"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c"
+	"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c",
+	"state": "created"
 }
 ```
 <details>
@@ -791,8 +919,84 @@ Response:
 	"jsonrpc": "2.0",
 	"id": 1,
 	"result": {
+		"appId": "SomeAppId",
 		"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
-		"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae"
+		"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
+		"state": "created"
+	}
+}
+```
+</details>
+
+Start a session that results in a pending session
+
+JavaScript:
+
+```javascript
+import { LifecycleManagement } from '@firebolt-js/ripple-rpc'
+
+LifecycleManagement.session({
+                              "app": {
+                                "id": "SomeApp",
+                                "url": "https://some-app.firebolt.rdkcentral.com"
+                              },
+                              "runtime": {
+                                "id": "WebBrowser-1"
+                              },
+                              "launch": {
+                                "inactive": false
+                              }
+                            })
+    .then(result => {
+        console.log(result)
+    })
+```
+
+Value of `result`:
+
+```javascript
+{
+	"appId": "SomeAppId",
+	"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
+	"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
+	"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c",
+	"state": "created"
+}
+```
+<details>
+<summary>JSON-RPC:</summary>
+Request:
+
+```json
+{
+	"jsonrpc": "2.0",
+	"id": 1,
+	"method": "LifecycleManagement.session",
+	"params": {
+		"session": {
+			"app": {
+				"id": "SomeApp",
+				"url": "https://some-app.firebolt.rdkcentral.com"
+			},
+			"runtime": {
+				"id": "WebBrowser-1"
+			},
+			"launch": {
+				"inactive": false
+			}
+		}
+	}
+}
+```
+
+Response:
+
+```json
+{
+	"jsonrpc": "2.0",
+	"id": 1,
+	"result": {
+		"state": "pending"
 	}
 }
 ```
@@ -882,6 +1086,165 @@ Response:
 
 ---
 ${end.method}
+
+## Events
+
+### sessionCanceled
+
+```typescript
+function listen('sessionCanceled', (object) => void): Promise<number>
+```
+See also: [listen()](#listen), [once()](#listen), [clear()](#listen).
+
+
+
+Event value:
+
+| Property | Type | Description |
+|----------|------|-------------|
+| `appId` | string | The id of the app that this session is for | 
+
+
+Capabilities:
+
+| Role                  | Capability                 |
+| --------------------- | -------------------------- |
+| manages | xrn:firebolt:capability:lifecycle:state |
+
+
+#### Examples
+
+
+Default Example
+
+JavaScript:
+
+```javascript
+import { LifecycleManagement } from '@firebolt-js/ripple-rpc'
+
+LifecycleManagement.listen('sessionCanceled', canceled => {
+  console.log(canceled)
+})
+```
+
+Value of `canceled`:
+
+```javascript
+{
+	"appId": "SomeAppId"
+}
+```
+<details>
+<summary>JSON-RPC:</summary>
+Request:
+
+```json
+{
+	"jsonrpc": "2.0",
+	"id": 1,
+	"method": "LifecycleManagement.onSessionCanceled",
+	"params": {
+		"listen": true
+	}
+}
+```
+
+Response:
+
+```json
+{
+	"jsonrpc": "2.0",
+	"id": 1,
+	"result": {
+		"appId": "SomeAppId"
+	}
+}
+```
+</details>
+
+
+---
+
+### sessionCreated
+
+```typescript
+function listen('sessionCreated', (AppSession) => void): Promise<number>
+```
+See also: [listen()](#listen), [once()](#listen), [clear()](#listen).
+
+
+
+Event value:
+
+[AppSession](#appsession-1)
+
+Capabilities:
+
+| Role                  | Capability                 |
+| --------------------- | -------------------------- |
+| manages | xrn:firebolt:capability:lifecycle:state |
+
+
+#### Examples
+
+
+Default Example
+
+JavaScript:
+
+```javascript
+import { LifecycleManagement } from '@firebolt-js/ripple-rpc'
+
+LifecycleManagement.listen('sessionCreated', created => {
+  console.log(created)
+})
+```
+
+Value of `created`:
+
+```javascript
+{
+	"appId": "SomeAppId",
+	"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
+	"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
+	"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c",
+	"state": "created"
+}
+```
+<details>
+<summary>JSON-RPC:</summary>
+Request:
+
+```json
+{
+	"jsonrpc": "2.0",
+	"id": 1,
+	"method": "LifecycleManagement.onSessionCreated",
+	"params": {
+		"listen": true
+	}
+}
+```
+
+Response:
+
+```json
+{
+	"jsonrpc": "2.0",
+	"id": 1,
+	"result": {
+		"appId": "SomeAppId",
+		"sessionId": "c0d012b4-0854-4bbc-82d5-ab52ac29dd94",
+		"loadedSessionId": "612f307e-8b32-412e-bcec-831779bc07ae",
+		"activeSessionId": "05b6f6af-c2f8-4761-beeb-6029590b8e8c",
+		"state": "created"
+	}
+}
+```
+</details>
+
+
+---
 
 
 ## Provider Interfaces
@@ -1441,9 +1804,11 @@ HomeIntent | LaunchIntent | EntityIntent | PlaybackIntent | SearchIntent | Secti
 
 ```typescript
 type AppSession = {
+  appId: string             // The id of the app that this session is for
   sessionId: string         // An id representing the the app's gateway access to Firebolt for this loaded session. This sessionId can be used by the application to connect via websocket to Firebolt.
   loadedSessionId: string   // The sessionId scoped to the app loaded in any state. Firebolt should clear this sessionId whenever the app moves to unloading state.
   activeSessionId?: string  // The sessionId scoped to the current active session. Firebolt should clear this sessionId whenever the app moves to the inactive state. Firebolt should generate a new one anytime the app moves from inactive to active. This may be undefined for any inactive sessions.
+  state: "created"
 }
 ```
 
